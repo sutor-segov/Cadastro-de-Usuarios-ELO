@@ -36,10 +36,13 @@
                 <p>Área de administração dos usuários do Elo</p>
             </div>
             <div class="acesso-corpo">
-                <form id="formChave">
+                <form id="formChave" autocomplete="off">
                     <div class="campo">
                         <label for="inputChave">Chave de administrador</label>
-                        <input type="password" id="inputChave" required autofocus>
+                        <div class="campo-senha">
+                            <input type="password" id="inputChave" name="chave-admin-elo" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" required>
+                            <button type="button" class="btn-olho" id="btnOlhoChave" onclick="alternarChave()" title="Mostrar chave"></button>
+                        </div>
                     </div>
                     <button type="submit" class="btn btn-principal" id="btnEntrar">Entrar</button>
                     <div class="erro-texto" id="erroChave"></div>
@@ -140,7 +143,7 @@
                     <div class="campo">
                         <label for="campoSenha">Senha</label>
                         <div class="campo-linha">
-                            <input type="text" id="campoSenha" class="mono" minlength="6" required>
+                            <input type="text" id="campoSenha" class="mono" minlength="6" autocomplete="off" required>
                             <button type="button" class="btn btn-secundario btn-gerar" onclick="gerarSenha()">Gerar senha</button>
                         </div>
                         <div class="dica">Mínimo de 6 caracteres. "Gerar senha" segue o padrão Ths_146@.</div>
@@ -176,7 +179,7 @@
     <div class="aviso" id="aviso"></div>
 
     <script>
-        // link da implantação do Apps Script (termina em /exec)
+        // link da implantação do Apps Script 
         const URL_API = "https://script.google.com/macros/s/AKfycbyK7jEZT3Ygx4BTpoRiCwPaY2M1RzxAiuCXdKI2x3VZaffSYMny7asasnq3ScH-Fc9pCw/exec";
 
         // link do Elo que vai junto quando copiar os dados de acesso
@@ -205,10 +208,6 @@
             return resposta.json();
         }
 
-        // guarda a chave só enquanto a aba estiver aberta
-        try { chave = sessionStorage.getItem("chaveElo") || ""; } catch (e) {}
-        if (chave) carregarUsuarios(true);
-
         document.getElementById("formChave").addEventListener("submit", async function (e) {
             e.preventDefault();
             chave = document.getElementById("inputChave").value;
@@ -227,7 +226,6 @@
                     sair();
                     return;
                 }
-                try { sessionStorage.setItem("chaveElo", chave); } catch (e) {}
                 usuarios = res.usuarios;
                 document.getElementById("telaChave").classList.add("escondido");
                 document.getElementById("telaLista").classList.remove("escondido");
@@ -238,11 +236,23 @@
             }
         }
 
+        // mostra ou esconde a chave digitada
+        function alternarChave() {
+            const campo = document.getElementById("inputChave");
+            const botao = document.getElementById("btnOlhoChave");
+            const mostrar = campo.type === "password";
+            campo.type = mostrar ? "text" : "password";
+            botao.innerHTML = mostrar ? icones.olhoFechado : icones.olho;
+            botao.title = mostrar ? "Ocultar chave" : "Mostrar chave";
+        }
+        document.getElementById("btnOlhoChave").innerHTML = icones.olho;
+
         function sair() {
             chave = "";
             senhasVisiveis.clear();
-            try { sessionStorage.removeItem("chaveElo"); } catch (e) {}
             document.getElementById("inputChave").value = "";
+            document.getElementById("inputChave").type = "password";
+            document.getElementById("btnOlhoChave").innerHTML = icones.olho;
             document.getElementById("telaLista").classList.add("escondido");
             document.getElementById("areaUsuario").classList.add("escondido");
             document.getElementById("telaChave").classList.remove("escondido");
@@ -349,7 +359,6 @@
             try {
                 await navigator.clipboard.writeText(texto);
             } catch (e) {
-                // jeito antigo, caso o navegador bloqueie o de cima
                 const area = document.createElement("textarea");
                 area.value = texto;
                 document.body.appendChild(area);
@@ -360,15 +369,14 @@
             mostrarAviso(mensagem);
         }
 
-        // sorteio seguro usando o crypto do navegador (melhor que Math.random)
+        // sorteio seguro usando o crypto do navegador
         function sortear(lista) {
             const numero = new Uint32Array(1);
             crypto.getRandomValues(numero);
             return lista[numero[0] % lista.length];
         }
 
-        // padrão que já usamos: 3 letras do nome + _ + 3 números + 1 especial
-        // ex.: thays.souza -> Ths_146@
+        
         function gerarSenha() {
             const usuario = document.getElementById("campoUsuario").value;
             const partes = usuario
@@ -387,7 +395,7 @@
                 sigla += partes[1] ? partes[1][0] : (primeiro[2] || "");
             }
 
-            // sem nome digitado ainda: sorteia as letras
+          
             const letras = "abcdefghjkmnpqrstuvwxyz";
             while (sigla.length < 3) sigla += sortear(letras);
 
@@ -478,13 +486,6 @@
             document.getElementById(id).style.display = "none";
         }
 
-        // fecha o modal clicando fora ou apertando Esc
-        document.querySelectorAll(".fundo-modal").forEach(fundo => {
-            fundo.addEventListener("click", e => { if (e.target === fundo) fundo.style.display = "none"; });
-        });
-        document.addEventListener("keydown", e => {
-            if (e.key === "Escape") document.querySelectorAll(".fundo-modal").forEach(f => f.style.display = "none");
-        });
 
         let tempoAviso;
         function mostrarAviso(texto, ehErro) {
