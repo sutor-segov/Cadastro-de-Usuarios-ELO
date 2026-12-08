@@ -179,7 +179,7 @@
     <div class="aviso" id="aviso"></div>
 
     <script>
-        // link da implantação do Apps Script 
+        // link da implantação do Apps Script (termina em /exec)
         const URL_API = "https://script.google.com/macros/s/AKfycbyK7jEZT3Ygx4BTpoRiCwPaY2M1RzxAiuCXdKI2x3VZaffSYMny7asasnq3ScH-Fc9pCw/exec";
 
         // link do Elo que vai junto quando copiar os dados de acesso
@@ -226,7 +226,8 @@
                     sair();
                     return;
                 }
-                usuarios = res.usuarios;
+                // garante que senha nunca fique "undefined"
+                usuarios = res.usuarios.map(u => ({ ...u, senha: u.senha == null ? "" : String(u.senha) }));
                 document.getElementById("telaChave").classList.add("escondido");
                 document.getElementById("telaLista").classList.remove("escondido");
                 document.getElementById("areaUsuario").classList.remove("escondido");
@@ -310,7 +311,7 @@
                         </td>
                         <td>
                             <div class="senha">
-                                <span class="senha-texto">${visivel ? escapar(u.senha) : "••••••••"}</span>
+                                <span class="senha-texto">${visivel ? (u.senha ? escapar(u.senha) : "(sem senha)") : "••••••••"}</span>
                                 <button class="icone-btn" data-dica="${visivel ? "Ocultar" : "Mostrar"}" onclick="alternarSenha(${i})">${visivel ? icones.olhoFechado : icones.olho}</button>
                                 <button class="icone-btn" data-dica="Copiar senha" onclick="copiarSenha(${i})">${icones.copiar}</button>
                             </div>
@@ -359,6 +360,7 @@
             try {
                 await navigator.clipboard.writeText(texto);
             } catch (e) {
+                // jeito antigo, caso o navegador bloqueie o de cima
                 const area = document.createElement("textarea");
                 area.value = texto;
                 document.body.appendChild(area);
@@ -369,14 +371,15 @@
             mostrarAviso(mensagem);
         }
 
-        // sorteio seguro usando o crypto do navegador
+        // sorteio seguro usando o crypto do navegador (melhor que Math.random)
         function sortear(lista) {
             const numero = new Uint32Array(1);
             crypto.getRandomValues(numero);
             return lista[numero[0] % lista.length];
         }
 
-        
+        // padrão que já usamos: 3 letras do nome + _ + 3 números + 1 especial
+        // ex.: thays.souza -> Ths_146@
         function gerarSenha() {
             const usuario = document.getElementById("campoUsuario").value;
             const partes = usuario
@@ -395,7 +398,7 @@
                 sigla += partes[1] ? partes[1][0] : (primeiro[2] || "");
             }
 
-          
+            // sem nome digitado ainda: sorteia as letras
             const letras = "abcdefghjkmnpqrstuvwxyz";
             while (sigla.length < 3) sigla += sortear(letras);
 
